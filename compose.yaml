@@ -9,6 +9,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chamados}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - chamados-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -29,6 +31,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - chamados-net
     restart: unless-stopped
 
   mailhog:
@@ -36,6 +40,8 @@ services:
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
+    networks:
+      - chamados-net
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8025/api/v2/messages"]
       interval: 2s
@@ -68,8 +74,16 @@ services:
     depends_on:
       mailhog:
         condition: service_healthy
+      api:
+        condition: service_started
+    networks:
+      - chamados-net
     restart: unless-stopped
 
 volumes:
   postgres_data:
   jenkins_home:
+
+networks:
+  chamados-net:
+    driver: bridge
